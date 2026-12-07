@@ -753,7 +753,7 @@ export interface paths {
         };
         /**
          * Get the results of a task
-         * @description The results of an enrich_persons task, one per item, in the order sent, streamed. format=csv (default) is the file the dashboard downloads: your columns come first (linkedinUrl, email, firstName, lastName, companyDomain, companyName, externalId), then rc_status and rc_message (what happened, with the credits it cost), the finder columns the task asked for (rc_email, rc_phone and their status), and the rc_ person columns (only rc_linkedin_url when the task did not ask for the profile). format=ndjson (JSON Lines) gives one TaskResultLine per line: the same outcome, typed, with the person in the /v2/enrich/persons shape. The file exists once the task is completed or cancelled, when links.results is set: before, 409 TASK_RESULTS_NOT_READY. A task stored before NDJSON existed has its CSV only: 409 TASK_RESULTS_FORMAT_UNAVAILABLE. A cancelled task still finishes the items it had started: each reads running until it ends, within the hour, and the file downloaded after that gives its outcome. Credits: 0 (free).
+         * @description The results of an enrich_persons task, one per item, in the order sent, streamed. format=csv (default) is the file the dashboard downloads: your columns come first (linkedinUrl, email, firstName, lastName, companyDomain, companyName, externalId), then rc_status and rc_message (what happened, with the credits it cost), the finder columns the task asked for (rc_email, rc_phone and their status), and the rc_ person columns (only rc_linkedin_url when the task did not ask for the profile). format=ndjson (JSON Lines) gives one TaskResultLine per line: the same outcome, typed, with the person in the /v2/enrich/persons shape. The file exists once the task is completed or cancelled, when links.results is set: before, 409 TASK_RESULTS_NOT_READY. A task stored before NDJSON existed has its CSV only: 409 TASK_RESULTS_FORMAT_UNAVAILABLE. Once the file retention period has passed since the task ended, the results are deleted: then 410 TASK_RESULTS_EXPIRED, and resultsExpiredAt on the task says when. A cancelled task still finishes the items it had started: each reads running until it ends, within the hour, and the file downloaded after that gives its outcome. Credits: 0 (free).
          */
         get: operations["getTaskResults"];
         put?: never;
@@ -773,7 +773,7 @@ export interface paths {
         };
         /**
          * Read the results of a task, a page at a time
-         * @description The results of an enrich_persons task in the order sent, one TaskResultLine per item, as in the NDJSON file, readable from the start of the run. While the task runs, a page stops at the first item not finished: items is empty, with Retry-After, while the next one runs, and a cursor never skips an item. A cancelled task still finishes the items it had started, within the hour: a page waits for them the same way. Pass nextCursor back as cursor; it is null once nothing more will come. A page can hold fewer items than limit (at most 100, 2 MB of JSON). A cursor keeps working once the task settles. A task stored before reading by page existed: 409 TASK_RESULTS_FORMAT_UNAVAILABLE, its CSV stays available at /v2/tasks/{taskId}/results. Too many pages read at once: 429 TASK_ROWS_BUSY, retry after Retry-After. Credits: 0 (free).
+         * @description The results of an enrich_persons task in the order sent, one TaskResultLine per item, as in the NDJSON file, readable from the start of the run. While the task runs, a page stops at the first item not finished: items is empty, with Retry-After, while the next one runs, and a cursor never skips an item. A cancelled task still finishes the items it had started, within the hour: a page waits for them the same way. Pass nextCursor back as cursor; it is null once nothing more will come. A page can hold fewer items than limit (at most 100, 2 MB of JSON). A cursor keeps working once the task settles. A task stored before reading by page existed: 409 TASK_RESULTS_FORMAT_UNAVAILABLE, its CSV stays available at /v2/tasks/{taskId}/results. Results deleted at the end of the file retention period: 410 TASK_RESULTS_EXPIRED. Too many pages read at once: 429 TASK_ROWS_BUSY, retry after Retry-After. Credits: 0 (free).
          */
         get: operations["getTaskRows"];
         put?: never;
@@ -798,6 +798,26 @@ export interface paths {
          * @description Stops a task an API key or an AI assistant started; a task a person started is stopped in the dashboard (403 TASK_STARTED_BY_A_PERSON). Items already in flight may finish and settle; items not started are never charged and read skipped. Final: idempotent on a cancelled task; a task that already ended answers 409 TASK_NOT_CANCELLABLE. Credits: 0.
          */
         post: operations["cancelTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send product feedback
+         * @description Sends a product suggestion or problem report to the Reverse Contact support team. Replies reach the API key owner or the workspace owner. Optional requestId attaches server-side diagnostics for a request from the same workspace. Up to five new feedback or MCP support tickets per workspace per UTC day. Unavailable during a trial. An identical report from the same requester returns the existing ticket for 24 hours. Credits: 0 (free).
+         */
+        post: operations["submitFeedback"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2278,7 +2298,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -2376,7 +2396,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -2474,7 +2494,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -2572,7 +2592,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -2670,7 +2690,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -2768,7 +2788,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -2866,7 +2886,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -2964,7 +2984,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -3062,7 +3082,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -3160,7 +3180,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -3254,7 +3274,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -3348,7 +3368,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -3550,7 +3570,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -3650,7 +3670,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -3748,7 +3768,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -3846,7 +3866,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -3946,7 +3966,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -4044,7 +4064,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -4148,7 +4168,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -4261,7 +4281,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -4374,7 +4394,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -4513,7 +4533,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -4646,7 +4666,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -4784,7 +4804,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -4980,7 +5000,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -5079,7 +5099,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -5246,7 +5266,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -5420,7 +5440,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -5548,7 +5568,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -5714,7 +5734,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -5898,7 +5918,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -6066,7 +6086,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -6173,7 +6193,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -6345,6 +6365,7 @@ export interface operations {
                                 createdAt: string;
                                 startedAt: string | null;
                                 completedAt: string | null;
+                                resultsExpiredAt: string | null;
                                 links: {
                                     /** @description Reads this task (wait=N holds the request until it settles) */
                                     self: string;
@@ -6478,6 +6499,7 @@ export interface operations {
                                 createdAt: string;
                                 startedAt: string | null;
                                 completedAt: string | null;
+                                resultsExpiredAt: string | null;
                                 links: {
                                     /** @description Reads this task (wait=N holds the request until it settles) */
                                     self: string;
@@ -6508,7 +6530,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -6639,6 +6661,7 @@ export interface operations {
                             createdAt: string;
                             startedAt: string | null;
                             completedAt: string | null;
+                            resultsExpiredAt: string | null;
                             links: {
                                 /** @description Reads this task (wait=N holds the request until it settles) */
                                 self: string;
@@ -6667,7 +6690,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -6764,7 +6787,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -6793,6 +6816,15 @@ export interface operations {
             };
             /** @description TASK_RESULTS_NOT_READY: the task is queued, running or paused (the file is ready once it is completed or cancelled), or failed (no file). TASK_RESULTS_FORMAT_UNAVAILABLE: the task was stored before NDJSON existed, its CSV stays available */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2ErrorEnvelope"];
+                };
+            };
+            /** @description TASK_RESULTS_EXPIRED: the results were deleted at the end of the file retention period (error.details.expiredAt) */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6883,7 +6915,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -6912,6 +6944,15 @@ export interface operations {
             };
             /** @description TASK_RESULTS_FORMAT_UNAVAILABLE: the task was stored before reading by page existed, its CSV stays available */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2ErrorEnvelope"];
+                };
+            };
+            /** @description TASK_RESULTS_EXPIRED: the results were deleted at the end of the file retention period (error.details.expiredAt) */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7021,6 +7062,7 @@ export interface operations {
                             createdAt: string;
                             startedAt: string | null;
                             completedAt: string | null;
+                            resultsExpiredAt: string | null;
                             links: {
                                 /** @description Reads this task (wait=N holds the request until it settles) */
                                 self: string;
@@ -7049,7 +7091,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;
@@ -7114,6 +7156,160 @@ export interface operations {
             };
         };
     };
+    submitFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    subject: string;
+                    /** @description Plain text. Leave out personal data and credentials. */
+                    message: string;
+                    /**
+                     * @default other
+                     * @enum {string}
+                     */
+                    category?: "wrong_or_missing_data" | "api_error" | "credits_or_billing" | "performance" | "account_or_access" | "feature_request" | "other";
+                    /** Format: uuid */
+                    requestId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The existing ticket */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2SuccessEnvelope"] & {
+                        data?: {
+                            /** @constant */
+                            status: "already_opened";
+                            ticketNumber: string;
+                            /** Format: uri */
+                            followUpUrl: string;
+                        };
+                    };
+                };
+            };
+            /** @description The new ticket */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2SuccessEnvelope"] & {
+                        data?: {
+                            /** @constant */
+                            status: "opened";
+                            ticketNumber: string;
+                            /** Format: uri */
+                            followUpUrl: string;
+                        };
+                    };
+                };
+            };
+            /** @description Invalid JSON body or endpoint-specific business validation */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2ErrorEnvelope"];
+                };
+            };
+            /** @description Missing or invalid API key or OAuth access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2ErrorEnvelope"];
+                };
+            };
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2ErrorEnvelope"];
+                };
+            };
+            /** @description Unavailable during a trial or without a workspace member to receive replies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2ErrorEnvelope"];
+                };
+            };
+            /** @description Data not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2ErrorEnvelope"];
+                };
+            };
+            /** @description The same feedback is being submitted. */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2ErrorEnvelope"];
+                };
+            };
+            /** @description Invalid subject, message, category or request ID */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2ErrorEnvelope"];
+                };
+            };
+            /** @description Rate limit or workspace daily feedback limit reached. */
+            429: {
+                headers: {
+                    /** @description Seconds until the relevant limit resets. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2ErrorEnvelope"];
+                };
+            };
+            /** @description Data subject blocked. The profile has been removed per GDPR/CCPA data subject request. */
+            451: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2ErrorEnvelope"];
+                };
+            };
+            /** @description The support inbox is temporarily unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["V2ErrorEnvelope"];
+                };
+            };
+        };
+    };
     getUsage: {
         parameters: {
             query?: never;
@@ -7153,7 +7349,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description No credits left. Purchase more to continue. */
+            /** @description No credits left: purchase more to continue. Or the workspace has an unpaid invoice (INVOICE_UNPAID): every call that costs credits is refused until it is paid from the Billing page; GET /v2/usage still answers. */
             402: {
                 headers: {
                     [name: string]: unknown;

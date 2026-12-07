@@ -158,7 +158,9 @@ export function apiError(response: Response, body: unknown, isJSON: boolean): AP
   if (code === 'KEY_CREDIT_LIMIT_REACHED') ErrorClass = KeyCreditLimitError
   else if (
     response.status === 429 &&
-    (code === 'DAILY_LIMIT_EXCEEDED' || code === 'DAILY_EXTRACTION_LIMIT_EXCEEDED')
+    (code === 'DAILY_LIMIT_EXCEEDED' ||
+      code === 'DAILY_EXTRACTION_LIMIT_EXCEEDED' ||
+      code === 'SUPPORT_TICKET_LIMIT_REACHED')
   )
     ErrorClass = DailyLimitError
   else

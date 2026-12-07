@@ -88,6 +88,7 @@ export type SearchOrganizationsParams = Body<'searchOrganizations'>
 export type SearchOrganizationsByPromptParams = Body<'searchOrganizationsByPrompt'>
 export type FetchPersonParams = Body<'fetchPerson'>
 export type FetchCompanyParams = Body<'fetchCompany'>
+export type SubmitFeedbackParams = Body<'submitFeedback'>
 export type FindEmailParams = Body<'findContactEmail'>
 export type VerifyEmailParams = Body<'verifyContactEmail'>
 export type FindPhoneParams = Body<'findContactPhone'>

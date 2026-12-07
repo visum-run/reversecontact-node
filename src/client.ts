@@ -2,6 +2,7 @@ import { type ClientOptions, Transport } from './core/http'
 import { Bulk } from './resources/bulk'
 import { Contact } from './resources/contact'
 import { Enrich } from './resources/enrich'
+import { Feedback } from './resources/feedback'
 import { Fetch } from './resources/fetch'
 import { Lists } from './resources/lists'
 import { Search } from './resources/search'
@@ -18,6 +19,7 @@ export class ReverseContact {
   /** @deprecated Use `tasks`: the same object under its former name. */
   readonly jobs: Tasks
   readonly usage: Usage
+  readonly feedback: Feedback
   readonly lists: Lists
   readonly bulk: Bulk
   private readonly transport: Transport
@@ -32,6 +34,7 @@ export class ReverseContact {
     this.tasks = new Tasks(transport)
     this.jobs = this.tasks
     this.usage = new Usage(transport)
+    this.feedback = new Feedback(transport)
     this.lists = new Lists(transport)
     this.bulk = new Bulk(transport)
   }
