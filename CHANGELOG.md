@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.1 (2026-12-16)
+
+- `bulk.enrichPersons` can check companies: with `families: ['check']`, an item can carry `companyUrl`, a company page URL, in place of a person. Only `externalId` may accompany it: domains, names and IDs are refused. The `check` of each result then holds `exists`, `lastUpdate` and `specialityCount`, what `/v2/fetch/companies/check` answers. Such a task has type `enrich_persons` and entity `companies`. A check costs 0 credits on a paid plan and 1 credit per company found on the Free plan.
+- In the `check` of a Bulk result, `experienceCount`, `skillCount` and `schoolCount` are now optional: a company check does not send them.
+- A pending line of a List carries `externalId`, your identifier as sent, in the List answers and in the List export.
+- The generated types describe a `429` as the API now answers it: wait at least `Retry-After` seconds before retrying. The `X-RateLimit` headers name the request limit that blocked the call when available. The `quotas` object reports zero credits consumed.
+
 ## 0.7.0 (2026-12-07)
 
 - Use `feedback.submit` to send product feedback to `POST /v2/feedback`.

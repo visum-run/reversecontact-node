@@ -695,7 +695,7 @@ export interface paths {
         put?: never;
         /**
          * Bulk enrich people
-         * @description Enriches up to 25,000 people in one call. Each item is what /v2/enrich/persons (email, or name with a company) or /v2/fetch/persons (LinkedIn URL) takes, priced like it. The credits of every item are reserved at once, up to the balance (items past it read insufficient_credits and cost nothing), and given back for what is not found. Duplicates of an earlier item are enriched once and cost nothing. Answers 202 at once with the task: follow it at links.self (wait=N holds the request until it settles), or pass webhookUrl to receive one POST when it settles; once it is completed or cancelled, links.results gives the results CSV, one row per item in the order sent. families adds the contact finders (contact_email, contact_phone) and needs their permission; emailType chooses the kind of email. families ["check"] runs the free /v2/fetch/persons/check on each item that has a LinkedIn URL instead: is the profile in the database, when was it last updated, how much of it is there. It runs alone (not with another family, not with live or liveIfOlderThanDays), costs nothing, and like the unit check needs at least 2 credits on the balance (402 NO_CREDITS below that). Items without a LinkedIn URL read skipped. liveIfOlderThanDays, a live mode of its own that needs no live: true, decides per LinkedIn URL item: a profile our database updated less than that many days ago is returned from the database at the /v2/fetch/persons price (1 credit), any other (older, undated or not in the database) is scraped live (2 credits). The date compared is the lastUpdate of /v2/fetch/persons/check, so a free check task (families: ["check"]) shows beforehand which items would go live. Every URL item is reserved at the live price and the difference is given back when the task settles. The results add an rc_source column (cache or live, source in NDJSON), and rc_update_date gives the date of every profile. Items with an email or a name are not affected. A field the body or an item does not define is refused with 422 UNKNOWN_FIELD (the field, the one it most likely stands for, the accepted fields), never ignored: the task would otherwise run without it. An API key with credit limits must hold the whole reservation: a task that would take it over its daily, monthly or total limit is refused with KEY_CREDIT_LIMIT_REACHED before anything is reserved, and a started task counts against the key what it reserved, then only what it spent once it settles. The open tasks of a workspace (queued, running or paused, Bulk Import files of the app included) hold at most 50,000 items in all, in at most 50 tasks: two full tasks side by side. Past either limit the request is refused with 429 BULK_TASK_LIMIT_REACHED before anything is reserved (error.details: limit, openTasks, openItems, maxOpenTasks, maxOpenItems, items, retryAfter): send it again once a task has settled, or cancel one. Tasks open at once share the per-minute limit, so they do not finish sooner than one after the other. Following a task, cancelling it and downloading its results stay open at a zero balance. Credits: the unit price of each item, as /v2/enrich/persons, /v2/fetch/persons and /v2/contact/*. The request itself is free.
+         * @description Enriches up to 25,000 people in one call. Each item is what /v2/enrich/persons (email, or name with a company) or /v2/fetch/persons (LinkedIn URL) takes, priced like it. The credits of every item are reserved at once, up to the balance (items past it read insufficient_credits and cost nothing), and given back for what is not found. Duplicates of an earlier item are enriched once and cost nothing. Answers 202 at once with the task: follow it at links.self (wait=N holds the request until it settles), or pass webhookUrl to receive one POST when it settles; once it is completed or cancelled, links.results gives the results CSV, one row per item in the order sent. families adds the contact finders (contact_email, contact_phone) and needs their permission; emailType chooses the kind of email. families ["check"] runs the free /v2/fetch/persons/check on each item that has a LinkedIn URL instead: is the profile in the database, when was it last updated, how much of it is there. It runs alone (not with another family, not with live or liveIfOlderThanDays), costs nothing, and like the unit check needs at least 2 credits on the balance (402 NO_CREDITS below that). Items without a LinkedIn URL read skipped. Send companies in a separate request from people with a company page URL in companyUrl on every item and optional externalId. Company tasks require families ["check"] alone and the companies:enrich permission. Mixing people and companies, omitting check, requesting another family or enabling live or liveIfOlderThanDays returns 422 VALIDATION_ERROR. Each distinct company is checked with /v2/fetch/companies/check and the result includes exists, lastUpdate and specialityCount. liveIfOlderThanDays, a live mode of its own that needs no live: true, decides per LinkedIn URL item: a profile our database updated less than that many days ago is returned from the database at the /v2/fetch/persons price (1 credit), any other (older, undated or not in the database) is scraped live (2 credits). The date compared is the lastUpdate of /v2/fetch/persons/check, so a free check task (families: ["check"]) shows beforehand which items would go live. Every URL item is reserved at the live price and the difference is given back when the task settles. The results add an rc_source column (cache or live, source in NDJSON), and rc_update_date gives the date of every profile. Items with an email or a name are not affected. A field the body or an item does not define is refused with 422 UNKNOWN_FIELD (the field, the one it most likely stands for, the accepted fields), never ignored: the task would otherwise run without it. An API key with credit limits must hold the whole reservation: a task that would take it over its daily, monthly or total limit is refused with KEY_CREDIT_LIMIT_REACHED before anything is reserved, and a started task counts against the key what it reserved, then only what it spent once it settles. The open tasks of a workspace (queued, running or paused, Bulk Import files of the app included) hold at most 50,000 items in all, in at most 50 tasks: two full tasks side by side. Past either limit the request is refused with 429 BULK_TASK_LIMIT_REACHED before anything is reserved (error.details: limit, openTasks, openItems, maxOpenTasks, maxOpenItems, items, retryAfter): send it again once a task has settled, or cancel one. Tasks open at once share the per-minute limit, so they do not finish sooner than one after the other. Following a task, cancelling it and downloading its results stay open at a zero balance. Credits: the unit price of each item, as /v2/enrich/persons, /v2/fetch/persons and /v2/contact/*. The request itself is free.
          */
         post: operations["bulkEnrichPersons"];
         delete?: never;
@@ -753,7 +753,7 @@ export interface paths {
         };
         /**
          * Get the results of a task
-         * @description The results of an enrich_persons task, one per item, in the order sent, streamed. format=csv (default) is the file the dashboard downloads: your columns come first (linkedinUrl, email, firstName, lastName, companyDomain, companyName, externalId), then rc_status and rc_message (what happened, with the credits it cost), the finder columns the task asked for (rc_email, rc_phone and their status), and the rc_ person columns (only rc_linkedin_url when the task did not ask for the profile). format=ndjson (JSON Lines) gives one TaskResultLine per line: the same outcome, typed, with the person in the /v2/enrich/persons shape. The file exists once the task is completed or cancelled, when links.results is set: before, 409 TASK_RESULTS_NOT_READY. A task stored before NDJSON existed has its CSV only: 409 TASK_RESULTS_FORMAT_UNAVAILABLE. Once the file retention period has passed since the task ended, the results are deleted: then 410 TASK_RESULTS_EXPIRED, and resultsExpiredAt on the task says when. A cancelled task still finishes the items it had started: each reads running until it ends, within the hour, and the file downloaded after that gives its outcome. Credits: 0 (free).
+         * @description The results of an enrich_persons task, one per item, in the order sent, streamed. format=csv (default) is the file the dashboard downloads: your columns come first (linkedinUrl, email, firstName, lastName, companyDomain, companyName, externalId), then rc_status and rc_message (what happened, with the credits it cost), the finder columns the task asked for (rc_email, rc_phone and their status), and the rc_ person columns (only rc_linkedin_url when the task did not ask for the profile). format=ndjson (JSON Lines) gives one TaskResultLine per line: the same outcome, typed, with the person in the /v2/enrich/persons shape. For company checks, the CSV columns are companyUrl, externalId, rc_status, rc_message, rc_exists, rc_last_update and rc_speciality_count. NDJSON and paged results carry exists, lastUpdate and specialityCount in check. The file exists once the task is completed or cancelled, when links.results is set: before, 409 TASK_RESULTS_NOT_READY. A task stored before NDJSON existed has its CSV only: 409 TASK_RESULTS_FORMAT_UNAVAILABLE. Once the file retention period has passed since the task ended, the results are deleted: then 410 TASK_RESULTS_EXPIRED, and resultsExpiredAt on the task says when. A cancelled task still finishes the items it had started: each reads running until it ends, within the hour, and the file downloaded after that gives its outcome. Credits: 0 (free).
          */
         get: operations["getTaskResults"];
         put?: never;
@@ -1234,13 +1234,14 @@ export interface components {
                 value: string | null;
                 type: string | null;
             };
-            /** @description Present when the task asked for check: what /v2/fetch/persons/check answers for this item. The date and the counts are null unless the profile exists */
+            /** @description Present when the task asked for check: what /v2/fetch/persons/check answers for this item. The date and the counts are null unless the profile exists. A company check returns exists, lastUpdate and specialityCount from /v2/fetch/companies/check. */
             check?: {
                 exists: boolean | null;
                 lastUpdate: string | null;
-                experienceCount: number | null;
-                skillCount: number | null;
-                schoolCount: number | null;
+                experienceCount?: number | null;
+                skillCount?: number | null;
+                schoolCount?: number | null;
+                specialityCount?: number | null;
             };
         };
         /** @description A member line of GET /v2/lists/{listId}/export?format=ndjson: the row GET /v2/lists/{listId}/members returns, then its stored data and custom columns. */
@@ -1300,6 +1301,8 @@ export interface components {
             signal?: {
                 [key: string]: unknown;
             };
+            /** @description Your identifier, as sent */
+            externalId?: string;
             /** @enum {string} */
             source?: "file" | "paste";
             /**
@@ -2334,7 +2337,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -2432,7 +2435,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -2530,7 +2533,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -2628,7 +2631,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -2726,7 +2729,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -2824,7 +2827,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -2922,7 +2925,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -3020,7 +3023,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -3118,7 +3121,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -3216,7 +3219,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -3310,7 +3313,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -3404,7 +3407,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -3606,7 +3609,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -3706,7 +3709,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -3804,7 +3807,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -3902,7 +3905,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -4002,7 +4005,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -4100,7 +4103,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -4213,7 +4216,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -4326,7 +4329,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -4469,7 +4472,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -4569,7 +4572,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -4702,7 +4705,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -4849,7 +4852,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -4965,6 +4968,8 @@ export interface operations {
                                 signal?: {
                                     [key: string]: unknown;
                                 };
+                                /** @description Your identifier, as sent */
+                                externalId?: string;
                                 /** @enum {string} */
                                 source?: "file" | "paste";
                                 /**
@@ -5036,7 +5041,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -5144,7 +5149,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -5227,6 +5232,8 @@ export interface operations {
                                 signal?: {
                                     [key: string]: unknown;
                                 };
+                                /** @description Your identifier, as sent */
+                                externalId?: string;
                                 /** @enum {string} */
                                 source?: "file" | "paste";
                                 /**
@@ -5302,7 +5309,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -5485,7 +5492,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -5604,7 +5611,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -5770,7 +5777,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -5954,7 +5961,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -6131,7 +6138,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -6229,7 +6236,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -6264,6 +6271,8 @@ export interface operations {
                     items: {
                         /** @description Person LinkedIn URL (read from saved data unless live is true) */
                         linkedinUrl?: string;
+                        /** @description A company page URL for families ["check"]. Only externalId may accompany it. Domains, names and IDs are refused. */
+                        companyUrl?: string;
                         /** @description Email address */
                         email?: string;
                         /** @description First name */
@@ -6319,7 +6328,7 @@ export interface operations {
                                  */
                                 id: string;
                                 /**
-                                 * @description enrich_persons: a Bulk enrich task (POST /v2/bulk, or a file from the dashboard). list_import: Signals or a file imported into a List. list_enrich: data fetched for List members. list_search_import: a Search added to a List. search_export: a Search exported as a file.
+                                 * @description enrich_persons: a Bulk enrich task (POST /v2/bulk, or a file from the dashboard). list_import: Signals or a file imported into a List. list_enrich: data fetched for List members. list_search_import: a Search added to a List. search_export: a Search exported as a file. A company check task has type enrich_persons and entity companies.
                                  * @enum {string}
                                  */
                                 type: "enrich_persons" | "list_import" | "list_enrich" | "list_search_import" | "search_export";
@@ -6453,7 +6462,7 @@ export interface operations {
                                  */
                                 id: string;
                                 /**
-                                 * @description enrich_persons: a Bulk enrich task (POST /v2/bulk, or a file from the dashboard). list_import: Signals or a file imported into a List. list_enrich: data fetched for List members. list_search_import: a Search added to a List. search_export: a Search exported as a file.
+                                 * @description enrich_persons: a Bulk enrich task (POST /v2/bulk, or a file from the dashboard). list_import: Signals or a file imported into a List. list_enrich: data fetched for List members. list_search_import: a Search added to a List. search_export: a Search exported as a file. A company check task has type enrich_persons and entity companies.
                                  * @enum {string}
                                  */
                                 type: "enrich_persons" | "list_import" | "list_enrich" | "list_search_import" | "search_export";
@@ -6566,7 +6575,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -6615,7 +6624,7 @@ export interface operations {
                              */
                             id: string;
                             /**
-                             * @description enrich_persons: a Bulk enrich task (POST /v2/bulk, or a file from the dashboard). list_import: Signals or a file imported into a List. list_enrich: data fetched for List members. list_search_import: a Search added to a List. search_export: a Search exported as a file.
+                             * @description enrich_persons: a Bulk enrich task (POST /v2/bulk, or a file from the dashboard). list_import: Signals or a file imported into a List. list_enrich: data fetched for List members. list_search_import: a Search added to a List. search_export: a Search exported as a file. A company check task has type enrich_persons and entity companies.
                              * @enum {string}
                              */
                             type: "enrich_persons" | "list_import" | "list_enrich" | "list_search_import" | "search_export";
@@ -6726,7 +6735,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -6841,7 +6850,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -7016,7 +7025,7 @@ export interface operations {
                              */
                             id: string;
                             /**
-                             * @description enrich_persons: a Bulk enrich task (POST /v2/bulk, or a file from the dashboard). list_import: Signals or a file imported into a List. list_enrich: data fetched for List members. list_search_import: a Search added to a List. search_export: a Search exported as a file.
+                             * @description enrich_persons: a Bulk enrich task (POST /v2/bulk, or a file from the dashboard). list_import: Signals or a file imported into a List. list_enrich: data fetched for List members. list_search_import: a Search added to a List. search_export: a Search exported as a file. A company check task has type enrich_persons and entity companies.
                              * @enum {string}
                              */
                             type: "enrich_persons" | "list_import" | "list_enrich" | "list_search_import" | "search_export";
@@ -7136,7 +7145,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -7385,7 +7394,7 @@ export interface operations {
                     "application/json": components["schemas"]["V2ErrorEnvelope"];
                 };
             };
-            /** @description Rate limit exceeded, or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait error.details.retryAfter seconds, then retry. The response carries no quotas object. */
+            /** @description Rate limit exceeded or the API key reached its daily or monthly credit limit (KEY_CREDIT_LIMIT_REACHED). Wait at least Retry-After seconds before retrying. For RATE_LIMIT_EXCEEDED or DAILY_LIMIT_EXCEEDED, the X-RateLimit headers identify the blocking request limit when available. The quotas object reports zero credits consumed. Unavailable measurements are null. */
             429: {
                 headers: {
                     [name: string]: unknown;
