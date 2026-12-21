@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2 (2026-12-21)
+
+- The generated types of `lists.members.add` list `invalid_input` among the reasons of a refused line: the line cannot be searched as written, for instance an email that is not an address. Fix the line before sending it again.
+
 ## 0.7.1 (2026-12-16)
 
 - `bulk.enrichPersons` can check companies: with `families: ['check']`, an item can carry `companyUrl`, a company page URL, in place of a person. Only `externalId` may accompany it: domains, names and IDs are refused. The `check` of each result then holds `exists`, `lastUpdate` and `specialityCount`, what `/v2/fetch/companies/check` answers. Such a task has type `enrich_persons` and entity `companies`. A check costs 0 credits on a paid plan and 1 credit per company found on the Free plan.

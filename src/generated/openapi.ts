@@ -5418,10 +5418,10 @@ export interface operations {
                                  */
                                 pendingId?: string;
                                 /**
-                                 * @description Why a line was refused, failed or not reached. On a not_found line, not_in_database: our database does not hold this Social URL (an import with live: true reads it live).
+                                 * @description Why a line was refused, failed or not reached. On a not_found line, not_in_database: our database does not hold this Social URL (an import with live: true reads it live). On a refused line, invalid_input: the line cannot be searched as written, for instance an email that is not an address. Fix the line before sending it again.
                                  * @enum {string}
                                  */
-                                reason?: "not_in_database" | "member_limit" | "pending_intake_limit" | "insufficient_credits" | "ambiguous_identity" | "data_subject_blocked" | "identity_unavailable" | "quota_unavailable" | "stopped";
+                                reason?: "not_in_database" | "member_limit" | "pending_intake_limit" | "insufficient_credits" | "ambiguous_identity" | "data_subject_blocked" | "invalid_input" | "identity_unavailable" | "quota_unavailable" | "stopped";
                             }[];
                         } & {
                             [key: string]: unknown;
